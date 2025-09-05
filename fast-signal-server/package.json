@@ -1,0 +1,23 @@
+{
+  "name": "fast-signal-server",
+  "version": "1.0.0",
+  "description": "信令服务器 for 极速传",
+  "main": "render-server.js",
+  "scripts": {
+    "start": "node render-server.js",
+    "dev": "nodemon render-server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "keywords": ["webrtc", "signaling", "file-transfer"],
+  "author": "wangmiao033",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

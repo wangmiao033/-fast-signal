@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极速传一键部署</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .step {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #667eea;
+        }
+        .step h3 {
+            color: #667eea;
+            margin-top: 0;
+        }
+        .code-block {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+        }
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .copy-btn:hover {
+            background: #5a67d8;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        .warning { background: #fff3cd; color: #856404; }
+        .links {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .links a {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 10px;
+            margin: 10px;
+            transition: transform 0.3s;
+        }
+        .links a:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 极速传一键部署</h1>
+        
+        <div class="status success">
+            ✅ 前端网站已部署：https://willowy-swan-e75001.netlify.app/
+        </div>
+        
+        <div class="step">
+            <h3>步骤 1: 访问 Render</h3>
+            <p>点击下面的链接访问 Render 并登录您的账户：</p>
+            <div class="links">
+                <a href="https://render.com" target="_blank">访问 Render</a>
+            </div>
+        </div>
+        
+        <div class="step">
+            <h3>步骤 2: 创建新服务</h3>
+            <p>在 Render 中：</p>
+            <ol>
+                <li>点击 "New +" > "Web Service"</li>
+                <li>选择 "Deploy without connecting a repository"</li>
+                <li>配置服务信息：</li>
+                <ul>
+                    <li><strong>Name</strong>: fast-signal</li>
+                    <li><strong>Environment</strong>: Node</li>
+                    <li><strong>Build Command</strong>: npm install</li>
+                    <li><strong>Start Command</strong>: npm start</li>
+                    <li><strong>Plan</strong>: Free</li>
+                </ul>
+            </ol>
+        </div>
+        
+        <div class="step">
+            <h3>步骤 3: 创建 package.json</h3>
+            <p>在 Render 中创建文件 <code>package.json</code>：</p>
+            <div class="code-block" id="package-json">
+{
+  "name": "fast-signal-server",
+  "version": "1.0.0",
+  "description": "信令服务器 for 极速传",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
+            </div>
+            <button class="copy-btn" onclick="copyToClipboard('package-json')">复制代码</button>
+        </div>
+        
+        <div class="step">
+            <h3>步骤 4: 创建 server.js</h3>
+            <p>在 Render 中创建文件 <code>server.js</code>：</p>
+            <div class="code-block" id="server-js">
+const express = require('express');
+const http = require('http');
+const WebSocket = require('ws');
+
+const app = express();
+const server = http.createServer(app);
+const wss = new WebSocket.Server({ server });
+const rooms = new Map();
+
+app.get('/health', (req, res) => {
+  res.json({ 
+    status: 'ok', 
+    rooms: rooms.size,
+    timestamp: new Date().toISOString()
+  });
+});
+
+wss.on('connection', (ws) => {
+  console.log('新连接建立');
+  
+  ws.on('message', (message) => {
+    try {
+      const data = JSON.parse(message);
+      console.log('收到消息:', data.type);
+      handleMessage(ws, data);
+    } catch (error) {
+      console.error('解析消息失败:', error);
+      ws.send(JSON.stringify({ type: 'error', message: '消息格式错误' }));
+    }
+  });
+  
+  ws.on('close', () => {
+    console.log('连接关闭');
+    for (const [roomCode, room] of rooms.entries()) {
+      if (room.clients.includes(ws)) {
+        room.clients = room.clients.filter(client => client !== ws);
+        if (room.clients.length === 0) {
+          rooms.delete(roomCode);
+          console.log(`房间 ${roomCode} 已删除`);
+        } else {
+          room.clients.forEach(client => {
+            if (client !== ws && client.readyState === WebSocket.OPEN) {
+              client.send(JSON.stringify({ type: 'peer-left' }));
+            }
+          });
+        }
+      }
+    }
+  });
+  
+  ws.on('error', (error) => {
+    console.error('WebSocket 错误:', error);
+  });
+});
+
+function handleMessage(ws, data) {
+  switch (data.type) {
+    case 'join':
+      joinRoom(ws, data.code);
+      break;
+    case 'offer':
+    case 'answer':
+    case 'ice-candidate':
+      forwardToPeers(ws, data);
+      break;
+    default:
+      console.log('未知消息类型:', data.type);
+  }
+}
+
+function joinRoom(ws, roomCode) {
+  if (!rooms.has(roomCode)) {
+    rooms.set(roomCode, { clients: [] });
+    console.log(`创建新房间: ${roomCode}`);
+  }
+  
+  const room = rooms.get(roomCode);
+  room.clients.push(ws);
+  
+  ws.send(JSON.stringify({ 
+    type: 'joined', 
+    count: room.clients.length,
+    roomCode: roomCode
+  }));
+  
+  if (room.clients.length > 1) {
+    room.clients.forEach(client => {
+      if (client !== ws && client.readyState === WebSocket.OPEN) {
+        client.send(JSON.stringify({ type: 'peer-joined' }));
+      }
+    });
+  }
+  
+  console.log(`房间 ${roomCode} 当前人数: ${room.clients.length}`);
+}
+
+function forwardToPeers(ws, data) {
+  for (const [roomCode, room] of rooms.entries()) {
+    if (room.clients.includes(ws)) {
+      room.clients.forEach(client => {
+        if (client !== ws && client.readyState === WebSocket.OPEN) {
+          client.send(JSON.stringify(data));
+        }
+      });
+      console.log(`转发 ${data.type} 到房间 ${roomCode}`);
+      break;
+    }
+  }
+}
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`服务器运行在端口 ${PORT}`);
+});
+            </div>
+            <button class="copy-btn" onclick="copyToClipboard('server-js')">复制代码</button>
+        </div>
+        
+        <div class="step">
+            <h3>步骤 5: 部署并测试</h3>
+            <p>在 Render 中：</p>
+            <ol>
+                <li>点击 "Create Web Service" 开始部署</li>
+                <li>等待部署完成（通常需要 2-3 分钟）</li>
+                <li>部署完成后，您会得到一个 URL，类似：<code>https://fast-signal.onrender.com</code></li>
+            </ol>
+        </div>
+        
+        <div class="status info">
+            <strong>测试部署：</strong>
+            <ol>
+                <li>访问您的服务器 URL + /health（例如：https://fast-signal.onrender.com/health）</li>
+                <li>应该返回 JSON 响应</li>
+                <li>访问测试页面：<a href="https://willowy-swan-e75001.netlify.app/test-connection.html" target="_blank">测试连接</a></li>
+            </ol>
+        </div>
+        
+        <div class="links">
+            <a href="https://willowy-swan-e75001.netlify.app/" target="_blank">访问极速传</a>
+            <a href="https://willowy-swan-e75001.netlify.app/test-connection.html" target="_blank">测试连接</a>
+        </div>
+        
+        <div class="status success">
+            <strong>🎉 完成！</strong><br>
+            一旦服务器部署成功，您的极速传文件传输应用就能正常工作了！
+        </div>
+    </div>
+
+    <script>
+        function copyToClipboard(elementId) {
+            const element = document.getElementById(elementId);
+            const text = element.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('代码已复制到剪贴板！');
+            }).catch(err => {
+                // 备用方法
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('代码已复制到剪贴板！');
+            });
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+

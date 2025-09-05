@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极速传测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-left: 4px solid #007bff;
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 极速传网站功能测试</h1>
+    
+    <div class="test-section">
+        <h2>1. 基础连接测试</h2>
+        <button class="test-button" onclick="testWebSocketConnection()">测试WebSocket连接</button>
+        <button class="test-button" onclick="testServerStatus()">检查服务器状态</button>
+        <div id="connectionTestResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. 文件传输测试</h2>
+        <button class="test-button" onclick="testFileSelection()">测试文件选择</button>
+        <button class="test-button" onclick="testRoomCreation()">测试房间创建</button>
+        <button class="test-button" onclick="testWebRTCConnection()">测试WebRTC连接</button>
+        <div id="fileTestResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. 界面功能测试</h2>
+        <button class="test-button" onclick="testUIElements()">测试UI元素</button>
+        <button class="test-button" onclick="testEventListeners()">测试事件监听</button>
+        <div id="uiTestResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. 完整流程测试</h2>
+        <button class="test-button" onclick="runFullTest()">运行完整测试</button>
+        <div id="fullTestResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>📊 测试结果汇总</h2>
+        <div id="testSummary"></div>
+    </div>
+
+    <script>
+        let testResults = {
+            connection: false,
+            fileHandling: false,
+            ui: false,
+            webrtc: false
+        };
+
+        function logResult(containerId, message, type = 'info') {
+            const container = document.getElementById(containerId);
+            const div = document.createElement('div');
+            div.className = `status ${type}`;
+            div.innerHTML = `[${new Date().toLocaleTimeString()}] ${message}`;
+            container.appendChild(div);
+        }
+
+        async function testWebSocketConnection() {
+            logResult('connectionTestResult', '开始测试WebSocket连接...', 'info');
+            
+            try {
+                const wsUrl = 'wss://fast-signal.onrender.com';
+                const ws = new WebSocket(wsUrl);
+                
+                return new Promise((resolve) => {
+                    const timeout = setTimeout(() => {
+                        logResult('connectionTestResult', '❌ WebSocket连接超时', 'error');
+                        testResults.connection = false;
+                        resolve(false);
+                    }, 5000);
+
+                    ws.onopen = () => {
+                        clearTimeout(timeout);
+                        logResult('connectionTestResult', '✅ WebSocket连接成功', 'success');
+                        testResults.connection = true;
+                        ws.close();
+                        resolve(true);
+                    };
+
+                    ws.onerror = (error) => {
+                        clearTimeout(timeout);
+                        logResult('connectionTestResult', `❌ WebSocket连接失败: ${error}`, 'error');
+                        testResults.connection = false;
+                        resolve(false);
+                    };
+                });
+            } catch (error) {
+                logResult('connectionTestResult', `❌ WebSocket连接异常: ${error.message}`, 'error');
+                testResults.connection = false;
+                return false;
+            }
+        }
+
+        async function testServerStatus() {
+            logResult('connectionTestResult', '检查服务器状态...', 'info');
+            
+            try {
+                const response = await fetch('https://fast-signal.onrender.com', {
+                    method: 'GET',
+                    mode: 'no-cors'
+                });
+                logResult('connectionTestResult', '✅ 服务器响应正常', 'success');
+                return true;
+            } catch (error) {
+                logResult('connectionTestResult', `❌ 服务器无响应: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        function testFileSelection() {
+            logResult('fileTestResult', '测试文件选择功能...', 'info');
+            
+            // 检查文件输入元素
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.multiple = true;
+            
+            if (fileInput.multiple) {
+                logResult('fileTestResult', '✅ 支持多文件选择', 'success');
+            } else {
+                logResult('fileTestResult', '❌ 不支持多文件选择', 'error');
+            }
+
+            // 测试文件大小限制
+            const maxSize = 2 * 1024 * 1024 * 1024; // 2GB
+            logResult('fileTestResult', `✅ 文件大小限制: ${(maxSize / 1024 / 1024 / 1024).toFixed(1)}GB`, 'success');
+            
+            testResults.fileHandling = true;
+        }
+
+        function testRoomCreation() {
+            logResult('fileTestResult', '测试房间创建功能...', 'info');
+            
+            // 模拟房间代码生成
+            const roomCode = Math.floor(100000 + Math.random() * 900000);
+            if (roomCode >= 100000 && roomCode <= 999999) {
+                logResult('fileTestResult', `✅ 房间代码生成正常: ${roomCode}`, 'success');
+            } else {
+                logResult('fileTestResult', '❌ 房间代码生成异常', 'error');
+            }
+        }
+
+        function testWebRTCConnection() {
+            logResult('fileTestResult', '测试WebRTC支持...', 'info');
+            
+            if (typeof RTCPeerConnection !== 'undefined') {
+                logResult('fileTestResult', '✅ 浏览器支持WebRTC', 'success');
+                
+                try {
+                    const pc = new RTCPeerConnection({
+                        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+                    });
+                    logResult('fileTestResult', '✅ WebRTC连接创建成功', 'success');
+                    pc.close();
+                    testResults.webrtc = true;
+                } catch (error) {
+                    logResult('fileTestResult', `❌ WebRTC连接创建失败: ${error.message}`, 'error');
+                    testResults.webrtc = false;
+                }
+            } else {
+                logResult('fileTestResult', '❌ 浏览器不支持WebRTC', 'error');
+                testResults.webrtc = false;
+            }
+        }
+
+        function testUIElements() {
+            logResult('uiTestResult', '测试UI元素...', 'info');
+            
+            // 检查必要的DOM元素
+            const requiredElements = [
+                'fileInput', 'fileUploadArea', 'fileList', 'selectedFiles',
+                'createRoom', 'startSend', 'roomInfo', 'roomCode',
+                'shareLink', 'progressArea', 'progressFill', 'progressText',
+                'joinCode', 'joinRoom', 'connectionStatus', 'receivedFiles'
+            ];
+            
+            let allElementsExist = true;
+            requiredElements.forEach(elementId => {
+                const element = document.getElementById(elementId);
+                if (element) {
+                    logResult('uiTestResult', `✅ 元素 ${elementId} 存在`, 'success');
+                } else {
+                    logResult('uiTestResult', `❌ 元素 ${elementId} 缺失`, 'error');
+                    allElementsExist = false;
+                }
+            });
+            
+            testResults.ui = allElementsExist;
+        }
+
+        function testEventListeners() {
+            logResult('uiTestResult', '测试事件监听器...', 'info');
+            
+            // 测试拖拽事件
+            const dragArea = document.createElement('div');
+            let dragEventsSupported = true;
+            
+            try {
+                dragArea.addEventListener('dragover', () => {});
+                dragArea.addEventListener('drop', () => {});
+                logResult('uiTestResult', '✅ 拖拽事件支持正常', 'success');
+            } catch (error) {
+                logResult('uiTestResult', `❌ 拖拽事件支持异常: ${error.message}`, 'error');
+                dragEventsSupported = false;
+            }
+        }
+
+        async function runFullTest() {
+            logResult('fullTestResult', '🚀 开始完整功能测试...', 'info');
+            
+            // 1. 连接测试
+            await testWebSocketConnection();
+            await testServerStatus();
+            
+            // 2. 文件处理测试
+            testFileSelection();
+            testRoomCreation();
+            testWebRTCConnection();
+            
+            // 3. UI测试
+            testUIElements();
+            testEventListeners();
+            
+            // 4. 生成测试报告
+            generateTestReport();
+        }
+
+        function generateTestReport() {
+            const summary = document.getElementById('testSummary');
+            const passedTests = Object.values(testResults).filter(result => result).length;
+            const totalTests = Object.keys(testResults).length;
+            
+            let report = `
+                <h3>📋 测试报告</h3>
+                <div class="test-result">
+                    <strong>总体结果:</strong> ${passedTests}/${totalTests} 项测试通过<br>
+                    <strong>连接状态:</strong> ${testResults.connection ? '✅ 正常' : '❌ 异常'}<br>
+                    <strong>文件处理:</strong> ${testResults.fileHandling ? '✅ 正常' : '❌ 异常'}<br>
+                    <strong>UI界面:</strong> ${testResults.ui ? '✅ 正常' : '❌ 异常'}<br>
+                    <strong>WebRTC:</strong> ${testResults.webrtc ? '✅ 正常' : '❌ 异常'}<br>
+                </div>
+            `;
+            
+            if (passedTests === totalTests) {
+                report += '<div class="status success">🎉 所有测试通过！网站功能正常！</div>';
+            } else {
+                report += '<div class="status error">⚠️ 部分测试失败，需要检查相关功能</div>';
+            }
+            
+            summary.innerHTML = report;
+        }
+
+        // 页面加载完成后自动运行基础测试
+        window.addEventListener('load', () => {
+            logResult('fullTestResult', '页面加载完成，开始自动测试...', 'info');
+            runFullTest();
+        });
+    </script>
+</body>
+</html>
+

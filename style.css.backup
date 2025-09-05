@@ -1,0 +1,43 @@
+body {
+  background: #0b1520;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+#app {
+  background: #111c2a;
+  padding: 20px;
+  border-radius: 10px;
+  width: 700px;
+}
+.container {
+  display: flex;
+  justify-content: space-between;
+}
+.send, .receive {
+  width: 45%;
+  background: #162436;
+  padding: 15px;
+  border-radius: 8px;
+}
+button {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+button:hover {
+  background: #0056b3;
+}
+a {
+  color: #4dc3ff;
+  display: block;
+  margin-top: 10px;
+}
